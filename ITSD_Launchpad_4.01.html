@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITSD Launchpad 4.01</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f0f2f7;color:#1a1a1a;min-height:100vh}
+.screen{display:none}.screen.active{display:block}
+
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6c63ff11 0%,#f0f2f7 60%)}
+.login-wrap{display:flex;flex-direction:column;align-items:center;gap:1.25rem;width:100%;max-width:420px;padding:1rem}
+.login-logo{width:52px;height:52px;background:#6c63ff;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.login-logo svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.login-title{font-size:22px;font-weight:500;text-align:center}
+.login-sub{font-size:13px;color:#888;text-align:center;margin-top:-1rem}
+.login-card{background:#fff;border-radius:16px;padding:2rem;width:100%;border:0.5px solid #e2e4ea}
+.role-tabs{display:flex;gap:6px;background:#f4f5f8;padding:4px;border-radius:10px;margin-bottom:1.5rem}
+.role-tab{flex:1;padding:7px;border:none;border-radius:7px;background:transparent;font-size:13px;cursor:pointer;color:#666;transition:.15s}
+.role-tab.active{background:#fff;color:#6c63ff;font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:12px;color:#666;margin-bottom:5px;font-weight:500;letter-spacing:.02em}
+.form-group select,.form-group input{width:100%;padding:9px 12px;border:0.5px solid #ddd;border-radius:8px;font-size:14px;background:#fff;color:#1a1a1a;outline:none;transition:border-color .15s}
+.form-group select:focus,.form-group input:focus{border-color:#6c63ff}
+.btn-primary{width:100%;padding:11px;background:#6c63ff;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-primary:hover{background:#5a52e0}
+.btn-primary:disabled{background:#a8a4e8;cursor:not-allowed}
+
+nav{background:#fff;border-bottom:0.5px solid #e2e4ea;padding:0 1.75rem;display:flex;align-items:center;gap:1rem;height:56px;position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.nav-logo{width:30px;height:30px;background:#6c63ff;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.nav-logo svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-name{font-weight:500;font-size:15px}
+.nav-team-chip{font-size:11px;color:#fff;padding:3px 9px;border-radius:10px;font-weight:500}
+.nav-user{font-size:13px;color:#666}
+.btn-logout{font-size:12px;padding:5px 12px;border:0.5px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;color:#666}
+.btn-logout:hover{background:#f5f5f5}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;transition:background .3s}
+.sync-dot.syncing{background:#f59e0b;animation:pulse .8s infinite}
+.sync-dot.error{background:#ef4444}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.main{padding:1.75rem;max-width:1140px;margin:0 auto}
+.tabs{display:flex;border-bottom:0.5px solid #e2e4ea;margin-bottom:1.75rem;overflow-x:auto}
+.tab{padding:9px 20px;font-size:13px;border:none;background:none;cursor:pointer;color:#888;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s}
+.tab.active{color:#6c63ff;border-bottom-color:#6c63ff;font-weight:500}
+.tab:hover:not(.active){color:#444}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.75rem}
+.stat-card{background:#fff;border-radius:12px;padding:1.1rem 1rem;border:0.5px solid #e2e4ea;display:flex;flex-direction:column;gap:6px}
+.stat-card .lbl{font-size:11px;color:#999;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.stat-card .val{font-size:28px;font-weight:500;color:#1a1a1a;line-height:1}
+.stat-card .val span{font-size:14px;color:#6c63ff;margin-left:4px}
+
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem}
+.sec-title{font-size:15px;font-weight:500}
+.sec-sub{font-size:12px;color:#999}
+
+.data-table{background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;overflow-x:auto;margin-bottom:1.75rem}
+.data-table table{width:100%;border-collapse:collapse;table-layout:fixed}
+.data-table th{font-size:11px;color:#999;font-weight:500;letter-spacing:.04em;text-transform:uppercase;padding:11px 16px;text-align:left;border-bottom:0.5px solid #e2e4ea;background:#fafbfc}
+.data-table td{font-size:13px;padding:12px 16px;border-bottom:0.5px solid #f2f3f5;vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tbody tr.clickable{cursor:pointer;transition:background .1s}
+.data-table tbody tr.clickable:hover{background:#fafbff}
+
+.bar-bg{flex:1;height:7px;background:#ebebeb;border-radius:4px;overflow:hidden;min-width:80px}
+.bar-fill{height:100%;border-radius:4px;background:#6c63ff;transition:width .4s}
+.bar-fill.done{background:#22c55e}
+.bar-wrap{display:flex;align-items:center;gap:8px}
+
+.pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:10px;font-weight:500}
+.pill.done{background:#dcfce7;color:#15803d}
+.pill.in-progress{background:#ede9ff;color:#5b52d6}
+.pill.not-started{background:#f2f3f5;color:#888}
+
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+
+.team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:1.75rem}
+.team-card{background:#fff;border-radius:14px;padding:1.25rem;border:0.5px solid #e2e4ea;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.team-card:hover{border-color:#6c63ff;box-shadow:0 2px 12px rgba(108,99,255,.1)}
+.team-card-top{display:flex;align-items:center;gap:12px;margin-bottom:1rem}
+.team-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff;flex-shrink:0}
+.team-card-name{font-size:15px;font-weight:500}
+.team-card-sub{font-size:12px;color:#888;margin-top:1px}
+.team-card-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tcs{background:#f8f8fb;border-radius:8px;padding:.6rem;text-align:center}
+.tcs .tv{font-size:18px;font-weight:500;color:#1a1a1a}
+.tcs .tl{font-size:10px;color:#999;margin-top:2px}
+
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.agent-card{background:#fff;border-radius:14px;padding:1.25rem;border:0.5px solid #e2e4ea;transition:border-color .15s,box-shadow .15s}
+.agent-card.clickable{cursor:pointer}
+.agent-card.clickable:hover{border-color:#6c63ff;box-shadow:0 2px 12px rgba(108,99,255,.1)}
+.agent-card.inactive-card{opacity:.5;pointer-events:none}
+.card-top{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+.card-name{font-size:14px;font-weight:500;flex:1}
+.badge{font-size:11px;padding:3px 9px;border-radius:10px;font-weight:500}
+.badge.active-b{background:#ede9ff;color:#5b52d6}
+.badge.done-b{background:#dcfce7;color:#15803d}
+.badge.inactive-b{background:#f2f3f5;color:#aaa}
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.prog-row .lbl{font-size:12px;color:#777;width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.prog-row .cnt{font-size:11px;color:#aaa;min-width:34px;text-align:right}
+.rpb{width:28px;height:28px;flex-shrink:0}
+.rpb circle{fill:none;stroke-width:3.5;stroke-linecap:round}
+.rpb .track{stroke:#ebebeb}
+.rpb .fill{transition:stroke-dashoffset .4s;transform:rotate(-90deg);transform-origin:50% 50%}
+
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:0.5px solid #e2e4ea;flex-wrap:wrap}
+.btn-back{padding:6px 14px;border:0.5px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;color:#666;white-space:nowrap}
+.btn-back:hover{background:#f5f5f5}
+.detail-name{font-size:18px;font-weight:500}
+.detail-sub{font-size:13px;color:#888;margin-top:2px}
+
+.settings-card{background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;padding:1.25rem;margin-bottom:1.25rem}
+.settings-card h3{font-size:14px;font-weight:500;margin-bottom:1rem}
+.item-list{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;margin-bottom:1rem}
+.list-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:0.5px solid #eee;border-radius:8px;font-size:13px;background:#fafbfc}
+.list-item-left{display:flex;align-items:center;gap:8px}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-dot.on{background:#22c55e}.status-dot.off{background:#ddd}
+.btn-del{background:none;border:none;color:#e24b4a;cursor:pointer;font-size:13px;padding:3px 7px;border-radius:4px}
+.btn-del:hover{background:#fef2f2}
+.add-row{display:flex;gap:8px}
+.add-row input,.add-row select{flex:1;padding:8px 10px;border:0.5px solid #ddd;border-radius:8px;font-size:13px;outline:none;background:#fff;color:#1a1a1a}
+.add-row input:focus,.add-row select:focus{border-color:#6c63ff}
+.btn-add{padding:8px 16px;background:#6c63ff;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn-add:hover{background:#5a52e0}
+.toggle{position:relative;width:34px;height:19px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;background:#ddd;border-radius:20px;cursor:pointer;transition:.2s}
+.slider:before{content:"";position:absolute;width:13px;height:13px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked+.slider{background:#6c63ff}
+.toggle input:checked+.slider:before{transform:translateX(15px)}
+
+.team-select-bar{display:flex;gap:8px;margin-bottom:1.5rem;overflow-x:auto;padding-bottom:4px}
+.team-filter-btn{padding:6px 16px;border:0.5px solid #ddd;border-radius:20px;background:#fff;font-size:13px;cursor:pointer;color:#666;white-space:nowrap;transition:.15s}
+.team-filter-btn.active{background:#6c63ff;color:#fff;border-color:#6c63ff}
+
+.log-form{background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;padding:1.5rem;margin-bottom:1.25rem}
+.log-form-title{font-size:15px;font-weight:500;margin-bottom:1rem}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.two-col{grid-template-columns:1fr}}
+.agent-prog-card{background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;padding:1.5rem;margin-bottom:1.25rem}
+.agent-prog-card h2{font-size:15px;font-weight:500;margin-bottom:1rem}
+.mini-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin-bottom:1.25rem}
+.mini-stat{text-align:center;padding:.85rem;background:#f8f8fb;border-radius:10px;border:0.5px solid #e2e4ea}
+.mini-stat .v{font-size:24px;font-weight:500;color:#6c63ff}
+.mini-stat .l{font-size:11px;color:#999;margin-top:3px}
+.history-card{background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;padding:1.5rem}
+.history-card h2{font-size:15px;font-weight:500;margin-bottom:1rem}
+.history-list{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto}
+.history-item{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 10px;border:0.5px solid #eee;border-radius:8px;background:#fafbfc}
+.history-item .tick{font-size:11px;color:#aaa;white-space:nowrap;margin-left:8px}
+.empty{text-align:center;color:#bbb;font-size:13px;padding:2rem}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 22px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+.color-swatch{width:18px;height:18px;border-radius:4px;flex-shrink:0}
+.swatch-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.swatch-opt{width:24px;height:24px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:.1s}
+.swatch-opt.selected{border-color:#1a1a1a}
+.loading-overlay{position:fixed;inset:0;background:rgba(240,242,247,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9999}
+.spinner{width:36px;height:36px;border:3px solid #e2e4ea;border-top-color:#6c63ff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:#888}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:500}
+.modal{background:#fff;border-radius:14px;padding:1.5rem;width:90%;max-width:460px;max-height:80vh;display:flex;flex-direction:column}
+.modal-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem}
+.modal-title{font-size:15px;font-weight:500}
+.modal-sub{font-size:12px;color:#888;margin-top:3px}
+.btn-close{background:none;border:none;font-size:18px;cursor:pointer;color:#999;padding:0 4px}
+.modal-body{overflow-y:auto;flex:1}
+.modal-ticket-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:0.5px solid #eee;border-radius:8px;margin-bottom:5px;font-size:13px;background:#fafbfc}
+.modal-ticket-num{font-weight:500;color:#1a1a1a}
+.modal-ticket-date{font-size:11px;color:#aaa}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Connecting to database...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+    </div>
+    <div class="login-title">ITSD Launchpad 4.01</div>
+    <div class="login-sub">Multi-team training progress</div>
+    <div class="login-card">
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="setRole('agent')">Agent</button>
+        <button class="role-tab" onclick="setRole('manager')">Manager</button>
+      </div>
+      <div id="agentLoginSection">
+        <div class="form-group">
+          <label>Team</label>
+          <select id="loginTeamSelect" onchange="populateAgentSelect()"><option value="">— Select team —</option></select>
+        </div>
+        <div class="form-group">
+          <label>Your name</label>
+          <select id="agentSelect"><option value="">— Select your name —</option></select>
+        </div>
+      </div>
+      <div id="mgrLoginSection" style="display:none">
+        <div class="form-group">
+          <label>Manager passcode</label>
+          <input type="password" id="passcodeInput" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doLogin()" id="loginBtn">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGER -->
+<div id="managerScreen" class="screen">
+  <nav>
+    <div class="nav-brand">
+      <div class="nav-logo"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+      <span class="nav-name">ITSD Launchpad 4.01</span>
+    </div>
+    <div class="sync-dot" id="mgrSyncDot" title="Live sync active"></div>
+    <span class="nav-user">Manager</span>
+    <button class="btn-logout" onclick="logout()">Log out</button>
+  </nav>
+  <div class="main">
+    <div class="tabs">
+      <button class="tab active" onclick="mgrTab('overview')">Overview</button>
+      <button class="tab" onclick="mgrTab('teams')">Teams</button>
+      <button class="tab" onclick="mgrTab('settings')">Settings</button>
+    </div>
+    <div id="mgrOverview"></div>
+    <div id="mgrTeams" style="display:none"></div>
+    <div id="mgrTeamDetail" style="display:none"></div>
+    <div id="mgrAgentDetail" style="display:none"></div>
+    <div id="mgrSettings" style="display:none"></div>
+  </div>
+</div>
+
+<!-- AGENT -->
+<div id="agentScreen" class="screen">
+  <nav>
+    <div class="nav-brand">
+      <div class="nav-logo"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+      <span class="nav-name">ITSD Launchpad 4.01</span>
+      <span class="nav-team-chip" id="agentTeamChip"></span>
+    </div>
+    <span class="nav-user" id="agentNavName"></span>
+    <button class="btn-logout" onclick="logout()">Log out</button>
+  </nav>
+  <div class="main" id="agentMain"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="ticketModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="modalTitle"></div><div class="modal-sub" id="modalSub"></div></div>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="levelPickerModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="lpModalTitle">Assign Training Level</div><div class="modal-sub" id="lpModalSub"></div></div>
+      <button class="btn-close" onclick="closeLevelPicker()">✕</button>
+    </div>
+    <div class="modal-body" id="lpModalBody"></div>
+    <div style="display:flex;gap:8px;margin-top:1rem;padding-top:1rem;border-top:0.5px solid #e2e4ea">
+      <button onclick="closeLevelPicker()" style="flex:1;padding:9px;border:0.5px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;color:#666">Cancel</button>
+      <button id="lpConfirmBtn" onclick="confirmLevelPicker()" style="flex:2;padding:9px;background:#6c63ff;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer">Start Training →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- SUPABASE CONFIG ----
+const SUPABASE_URL = "https://fbrdndxhonpxgycxuiyv.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZicmRuZHhob25weGd5Y3h1aXl2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4NjYyNTcsImV4cCI6MjA5MjQ0MjI1N30.QAWa9h1WeCIhXQB8kXhowDDaCfCVCNDlcD62C9EwQL4";
+
+async function sb(path, method="GET", body=null){
+  const isWrite = method==="POST"||method==="PATCH"||method==="PUT"||method==="DELETE";
+  const headers = {
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer "+SUPABASE_KEY,
+    "Content-Type": "application/json"
+  };
+  if(!isWrite) headers["Prefer"] = "return=representation";
+  const opts={method, headers};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(SUPABASE_URL+"/rest/v1/"+path, opts);
+  if(!r.ok){const e=await r.text();throw new Error(e)}
+  const txt=await r.text();
+  return txt?JSON.parse(txt):[];
+}
+
+// ---- CONSTANTS ----
+const MANAGER_PASS = "manager123";
+const DEFAULT_TARGET = 20;
+const MONTHLY_MINUTES = 9570; // 22 days × 7.25 hrs × 60 min
+const AHT_SPECIALIST = 15;    // minutes per SCTASK ticket
+const AHT_ANALYST = 10;       // minutes per SCTASK ticket
+const AHT_INC = 15;           // minutes per INC ticket
+const AHT_IMS = 10;           // minutes per IMS ticket
+const COLORS = ["#6c63ff","#0ea5e9","#10b981","#f59e0b","#ef4444","#8b5cf6","#ec4899","#14b8a6"];
+const YARDI_DESCS = ["Access Provisioning - Yardi-Greystar 7s","Training completion check - Yardi-Greystar 7s","Add/Remove/Modify Unit Amenities","Property Website/ILS Content Updates - Yardi-Greystar 7s","Access Provisioning - Yardi-CRM/RentCafe-Greystar","Update Unit Status","Product Integration","Training completion check - Yardi-CRM/RentCafe-Greystar","Access Provisioning - Happy Property","Change Rentable Item - Yardi-Greystar 7s","Modify Unit Type/Floor Plan","Access Provisioning - Yardi-CBREI","Training completion check - Happy Property","Access Provisioning - Funnel","Add Rentable Item - Yardi-Greystar 7s","Access Provisioning - Yardi-Greystar 7s (Owned)","Training completion check - Yardi-CBREI","Access Provisioning - Bilt Payments & Rewards","Remove access - Yardi-Greystar 7s","Training completion check - Funnel","Verify Controller Approval is Attached","Utility Billing - Import Utility Billing Charges - Yardi-Greystar 7s","Access Provisioning - Yardi-Site Manager- Greystar","Unexclude Request","ILS Subscriptions - Yardi-Greystar 7s","Training completion check - Bilt Payments & Rewards","Update Make Ready Date","Training completion check - Yardi-Greystar 7s (Owned)","Evictions or Collections","Remove Rentable Item - Yardi-Greystar 7s","Exclude Request","Inactive Property Report Request - Yardi-Greystar 7s","Access Provisioning - NetVendor","Project - Resi App DAM Image Tagging Wave 22","Access Provisioning - Yardi-Greystar 7s Commercial","Training completion check - NetVendor","Unsubscribe Consumers from Marketing for Greystar Yardi","Update Apartment Lease Contract","Remove access - Yardi-CRM/RentCafe-Greystar","Training completion check - Resident Experience App","Access Provisioning - Yardi-Blackrock","Utility Billing - Import Utility Billing Charges - Yardi-Greystar 7s Rent Stabilization","Update Guest Suite Conversion","Enable or Disable Feed","Update SOE Basis Rents"];
+const YARDI_AGENTS = ["Anil Athwal","Anirudh Kushwaha","Esha Bhardwaj","Inderjeet Singh","Neeraj Thakur","Omkar Singh","Sunidhi Sunidhi","Shveta Katnawar","Sangeeta Sangeeta","Ashish Rana","Kashika Sharma","Anurag Takiar","Rajesh Kumar","Trilok Singh","Yogesh Sharma","Nihal Pagoch","Vinayak Vinayak","Sunny Guleria","Shalin Nagar","Rahul Singh","Rahul Tyagi","Manan Vohra"];
+
+// ---- IN-MEMORY STATE ----
+let state = { teams:[], logs:[], agentDescsOff:{} };
+let currentRole="", currentTeamId="", currentUser="";
+let realtimeChannel=null;
+
+// ---- LOAD FROM SUPABASE ----
+async function loadAll(){
+  setSyncState("syncing");
+  try{
+    const [teams, logs, off] = await Promise.all([
+      sb("teams?select=*&order=name"),
+      sb("logs?select=*"),
+      sb("agent_descs_off?select=*")
+    ]);
+    state.teams = teams.map(t=>{
+      const ext=loadLocalExtras(t.id);
+      return {
+        id:t.id, name:t.name, color:t.color||"#6c63ff",
+        agents:t.agents||[], activeAgents:t.active_agents||[], descs:t.descs||[],
+        descTargets:ext.descTargets||{}, trainingLevels:ext.trainingLevels||[],
+        agentLevels:ext.agentLevels||{}
+      };
+    });
+    state.logs = logs.map(l=>({
+      id:l.id, teamId:l.team_id, agent:l.agent,
+      ticket:l.ticket, desc:l.description, date:l.date
+    }));
+    state.agentDescsOff = {};
+    off.forEach(o=>{
+      const key=o.team_id+"||"+o.agent;
+      if(!state.agentDescsOff[key])state.agentDescsOff[key]=[];
+      state.agentDescsOff[key].push(o.description);
+    });
+    setSyncState("ok");
+    return true;
+  }catch(e){
+    setSyncState("error");
+    showToast("Connection error: "+e.message);
+    return false;
+  }
+}
+
+// ---- TICKET CATEGORIES ----
+// Analyst pool = Account & Access tickets (trained first)
+// Specialist pool = all other operational ticket types (trained after analyst)
+const ANALYST_DESCS = new Set([
+  "Access Provisioning - Happy Property",
+  "Training completion check - Happy Property",
+  "Access Provisioning - Yardi-Greystar 7s",
+  "Access Provisioning - RealPage-OneSite-Greystar",
+  "Access Provisioning - Funnel",
+  "Training completion check - Yardi-Greystar 7s",
+  "Evictions or Collections",
+  "Training completion check - Funnel",
+  "Training completion check - RealPage-OneSite-Greystar",
+  "Access Provisioning - Yardi-CRM/RentCafe-Greystar",
+  "Training completion check - RealPage-Ops Technology",
+  "Training completion check - Yardi-CRM/RentCafe-Greystar",
+  "Access Provisioning - RealPage-AI Revenue Management",
+  "Training completion check - RealPage-AI Revenue Management",
+  "Training completion check - NetVendor",
+  "Access Provisioning - NetVendor",
+  "Access Provisioning - Bilt Payments & Rewards",
+  "Access Provisioning - RealPage-Loft",
+  "Access Provisioning - Loyalty Rewards",
+  "Access Provisioning - Assurant Cover360 Portal - Greystar",
+  "Training completion check - Assurant Cover360 Portal - Greystar",
+  "Training completion check - Bilt Payments & Rewards",
+  "Access Provisioning - Leonardo 247",
+  "Access Provisioning - RealPage-ILM",
+  "Training completion check - Resident Experience App",
+  "Access Provisioning - Reputation.com",
+  "Remove access - Yardi-Greystar 7s",
+  "Access Provisioning - Hello Data",
+  "Training completion check - RealPage-ILM",
+  "Remove access - RealPage-OneSite-Greystar",
+  "Access Provisioning - RealPage-Utility Management",
+  "Training completion check - Entrata-Greystar GIG (Owned)",
+  "Access Provisioning - Bluemoon",
+  "Remove access - Funnel",
+  "Training completion check - Greystar Analytics",
+  "Training completion check - Entrata-Greystar GMS",
+  "Remove access - Happy Property",
+  "Access Provisioning - Yardi-Site Manager- Greystar",
+  "Access Provisioning - RealPage-Marketing Center",
+  "Remove access - RealPage-ILM",
+  "Remove access - Yardi-CRM/RentCafe-Greystar",
+  "Training completion check - Entrata-Greystar Student",
+  "Remove access - RealPage-Loft",
+  "Training completion check - Entrata-Greystar Active Adult",
+  "Access Provisioning - Yardi-Greystar 7s (Owned)",
+  "Training completion check - RealPage-Marketing Center",
+  "Access Provisioning - Greystar Marketing Store",
+  "Access Provisioning - Yardi-Voyager Europe",
+  "Remove access - RealPage-AI Revenue Management",
+  "Training completion check - Yardi-Greystar 7s (Owned)",
+  "Remove access - Leonardo 247",
+  "Access Provisioning - RealPage-Performance Analytics",
+  "Access Provisioning - RealPage-Answer Automation 2.0",
+  "Access Provisioning - RealPage-Market Analytics",
+  "Training completion check - RealPage-Performance Analytics",
+  "Training completion check - RealPage-Market Analytics",
+  "Remove access - RealPage-Marketing Center",
+  "Remove access - RealPage-Utility Management",
+  "Remove access - Entrata-Greystar GIG (Owned)",
+  "Remove access - Loyalty Rewards",
+  "Remove access - Reputation.com",
+  "Remove access - Assurant Cover360 Portal - Greystar",
+  "Remove access - Bilt Payments & Rewards",
+  "Access Provisioning - Resident Experience App",
+  "Remove access - Entrata-Greystar GMS",
+  "Access Provisioning - Yardi-Greystar 7s Commercial",
+  "Remove access - Hello Data",
+  "Remove access - Entrata-Greystar Active Adult",
+  "Access Provisioning - Expense Anywhere (EU)",
+  "Remove access - Entrata-Greystar Student",
+  "Access Provisioning - Greystar Signature Store",
+  "Access Provisioning - RealPage-Prospect Contact Center",
+  "Remove access - NetVendor",
+  "Remove access - Bluemoon",
+  "Training completion check - RealPage-OneSite-Greystar Student",
+  "Remove access - Yardi-Greystar 7s (Owned)",
+  "Remove access - RealPage-Answer Automation 2.0",
+  "Access Provisioning - Yelp",
+  "Remove access - Greystar Marketing Store",
+  "Remove access - Office Depot",
+  "Access Provisioning - Yardi-RentCafe Site Manager Europe",
+  "Remove access - Resident Experience App",
+  "Access Provisioning - RealPage-OneSite-Greystar Student",
+  "Access Provisioning - RealPage-Sustainability Services",
+  "Training completion check - Yardi-Greystar Canada-RentCafe CRM",
+  "Training completion check - Yardi-CBREI",
+  "Remove access - Apartment Ratings",
+  "Access Provisioning - Yardi-Greystar 7s-Affordable",
+  "Access Provisioning - Expense Anywhere (Corporate Only)"
+]);
+function isAnalystTicket(desc){
+  return ANALYST_DESCS.has(desc);
+}
+function buildDefaultLevels(descs){
+  const analyst=descs.filter(d=>isAnalystTicket(d));
+  const specialist=descs.filter(d=>!isAnalystTicket(d));
+  return [
+    {name:"Analyst",descs:analyst},
+    {name:"Specialist",descs:specialist}
+  ];
+}
+
+async function seedYardiTeam(){
+  const exists=state.teams.find(t=>t.id==="t1");
+  if(exists){
+    // Ensure default levels exist if not set
+    const ext=loadLocalExtras("t1");
+    if(!ext.trainingLevels||ext.trainingLevels.length===0){
+      ext.trainingLevels=buildDefaultLevels(YARDI_DESCS);
+      saveLocalExtras("t1",ext);
+    }
+    return;
+  }
+  try{
+    await sb("teams","POST",{id:"t1",name:"Yardi",color:"#6c63ff",agents:YARDI_AGENTS,active_agents:[],descs:YARDI_DESCS});
+    saveLocalExtras("t1",{descTargets:{},trainingLevels:buildDefaultLevels(YARDI_DESCS),agentLevels:{},agentTypes:{}});
+    await loadAll();
+  }catch(e){}
+}
+
+// ---- REALTIME ----
+function startRealtime(){
+  if(realtimeChannel)return;
+  const url=SUPABASE_URL.replace("https://","wss://")+"/realtime/v1/websocket?vsn=1.0.0&apikey="+SUPABASE_KEY;
+  const ws=new WebSocket(url);
+  let heartbeat;
+  ws.onopen=()=>{
+    ws.send(JSON.stringify({topic:"realtime:public",event:"phx_join",payload:{config:{broadcast:{self:false},presence:{key:""},postgres_changes:[{event:"*",schema:"public"}]}},ref:"1"}));
+    heartbeat=setInterval(()=>ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:"hb"})),25000);
+    setSyncState("ok");
+  };
+  ws.onmessage=async(e)=>{
+    const msg=JSON.parse(e.data);
+    if(msg.event==="postgres_changes"||msg.payload?.data?.type==="INSERT"||msg.payload?.data?.type==="UPDATE"||msg.payload?.data?.type==="DELETE"){
+      await loadAll();
+      if(currentRole==="manager"){
+        const tab=document.querySelector(".tab.active");
+        if(tab)mgrTab(tab.textContent.trim().toLowerCase());
+      } else if(currentRole==="agent"){
+        renderAgentScreen(currentTeamId,currentUser);
+      }
+    }
+  };
+  ws.onclose=()=>{clearInterval(heartbeat);realtimeChannel=null;setSyncState("error");setTimeout(startRealtime,3000)};
+  ws.onerror=()=>setSyncState("error");
+  realtimeChannel=ws;
+}
+
+function setSyncState(s){
+  const dot=document.getElementById("mgrSyncDot");
+  if(!dot)return;
+  dot.className="sync-dot"+(s==="syncing"?" syncing":s==="error"?" error":"");
+}
+
+// ---- HELPERS ----
+function uid(){return "t"+Date.now()+Math.random().toString(36).slice(2,6)}
+function initials(n){return n.split(" ").map(x=>x[0]).join("").toUpperCase().slice(0,2)}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+function getTeam(id){return state.teams.find(t=>t.id===id)}
+function isActive(team,agent){return (team.activeAgents||[]).includes(agent)}
+function agentDescKey(teamId,agent){return teamId+"||"+agent}
+function getAgentDescs(teamId,agent){
+  const team=getTeam(teamId);if(!team)return[];
+  const off=state.agentDescsOff[agentDescKey(teamId,agent)]||[];
+  let descs=team.descs.filter(d=>!off.includes(d));
+  // If agent has a training level assigned, restrict to that level's ticket types
+  const levelName=(team.agentLevels||{})[agent];
+  if(levelName){
+    const level=(team.trainingLevels||[]).find(l=>l.name===levelName);
+    if(level&&level.descs&&level.descs.length>0){
+      descs=descs.filter(d=>level.descs.includes(d));
+    }
+  }
+  return descs;
+}
+function isDescOffForAgent(teamId,agent,desc){
+  return (state.agentDescsOff[agentDescKey(teamId,agent)]||[]).includes(desc);
+}
+function getTotalTarget(team){
+  const ext=loadLocalExtras(team.id);
+  return ext.totalTarget||0;
+}
+function getAgentType(teamId,agent){
+  const ext=loadLocalExtras(teamId);
+  return (ext.agentTypes||{})[agent]||null; // 'specialist' | 'analyst' | null
+}
+function setAgentType(teamId,agent,type){
+  const ext=loadLocalExtras(teamId);
+  if(!ext.agentTypes)ext.agentTypes={};
+  if(type)ext.agentTypes[agent]=type;
+  else delete ext.agentTypes[agent];
+  saveLocalExtras(teamId,ext);
+  // Auto-assign matching training level if it exists
+  const team=getTeam(teamId);
+  if(team&&type){
+    const matchingLevel=(team.trainingLevels||[]).find(l=>l.name.toLowerCase()===type.toLowerCase());
+    if(matchingLevel){
+      if(!team.agentLevels)team.agentLevels={};
+      team.agentLevels[agent]=matchingLevel.name;
+      saveTeam(team).then(()=>loadAll()).catch(()=>{});
+    }
+  }
+}
+function getTicketAHT(ticketNum,agentType){
+  const t=ticketNum.toUpperCase();
+  if(t.startsWith("INC"))return AHT_INC;
+  if(t.startsWith("IMS"))return AHT_IMS;
+  // SCTASK — depends on agent type
+  return agentType==="analyst"?AHT_ANALYST:AHT_SPECIALIST;
+}
+function calcMinutesForAgent(teamId,agent){
+  const agentType=getAgentType(teamId,agent);
+  const logs=state.logs.filter(l=>l.teamId===teamId&&l.agent===agent);
+  return logs.reduce((sum,l)=>sum+getTicketAHT(l.ticket,agentType),0);
+}
+function getMonthlyTicketTarget(agentType){
+  // How many SCTASK tickets needed to fill 9570 minutes
+  const aht=agentType==="analyst"?AHT_ANALYST:AHT_SPECIALIST;
+  return Math.ceil(MONTHLY_MINUTES/aht);
+}
+function getTarget(team,desc){
+  return (team.descTargets&&team.descTargets[desc])||DEFAULT_TARGET;
+}
+function agentCounts(teamId,agent){
+  const c={};
+  getAgentDescs(teamId,agent).forEach(d=>c[d]=0);
+  state.logs.filter(l=>l.teamId===teamId&&l.agent===agent).forEach(l=>{if(c[l.desc]!==undefined)c[l.desc]++});
+  return c;
+}
+function rpb(count,target){
+  const pct=Math.min(1,count/target);const r=10;const circ=2*Math.PI*r;const offset=circ*(1-pct);
+  const col=pct>=0.9?"#22c55e":pct>=0.5?"#f59e0b":"#ef4444";
+  return `<svg class="rpb" viewBox="0 0 28 28"><circle class="track" cx="14" cy="14" r="${r}"/><circle class="fill" cx="14" cy="14" r="${r}" stroke="${col}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/></svg>`;
+}
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>{s.classList.remove("active");s.style.display="none"});
+  const el=document.getElementById(id);el.style.display="block";el.classList.add("active");
+}
+
+// ---- MODAL ----
+const _modalData={};
+function closeModal(){document.getElementById("ticketModal").style.display="none"}
+function openTicketModal(mkey){
+  const entry=_modalData[mkey];if(!entry)return;
+  document.getElementById("modalTitle").textContent=entry.desc;
+  document.getElementById("modalSub").textContent=entry.tickets.length+" ticket"+(entry.tickets.length!==1?"s":"")+" logged";
+  document.getElementById("modalBody").innerHTML=entry.tickets.length
+    ?entry.tickets.map(t=>`<div class="modal-ticket-item"><span class="modal-ticket-num">${t.ticket}</span><span class="modal-ticket-date">${t.date}</span></div>`).join("")
+    :'<div class="empty">No tickets logged yet</div>';
+  document.getElementById("ticketModal").style.display="flex";
+}
+document.addEventListener("click",e=>{if(e.target.id==="ticketModal")closeModal()});
+
+// ---- LOGIN ----
+let loginRole="agent";
+function setRole(r){
+  loginRole=r;
+  document.querySelectorAll(".role-tab").forEach(t=>t.classList.toggle("active",t.textContent.toLowerCase()===r));
+  document.getElementById("agentLoginSection").style.display=r==="agent"?"block":"none";
+  document.getElementById("mgrLoginSection").style.display=r==="manager"?"block":"none";
+}
+function populateTeamSelect(){
+  const sel=document.getElementById("loginTeamSelect");
+  const prev=sel.value;
+  sel.innerHTML='<option value="">— Select team —</option>';
+  state.teams.forEach(t=>{const o=document.createElement("option");o.value=t.id;o.textContent=t.name;sel.appendChild(o)});
+  if(prev)sel.value=prev;
+  populateAgentSelect();
+}
+function populateAgentSelect(){
+  const teamId=document.getElementById("loginTeamSelect").value;
+  const sel=document.getElementById("agentSelect");
+  sel.innerHTML='<option value="">— Select your name —</option>';
+  if(!teamId)return;
+  const team=getTeam(teamId);if(!team)return;
+  (team.activeAgents||[]).forEach(a=>{const o=document.createElement("option");o.value=a;o.textContent=a;sel.appendChild(o)});
+}
+function doLogin(){
+  if(loginRole==="manager"){
+    if(document.getElementById("passcodeInput").value!==MANAGER_PASS){showToast("Incorrect passcode");return}
+    currentRole="manager";showScreen("managerScreen");startRealtime();renderManager();
+  } else {
+    const teamId=document.getElementById("loginTeamSelect").value;
+    const agent=document.getElementById("agentSelect").value;
+    if(!teamId){showToast("Select a team");return}
+    if(!agent){showToast("Select your name");return}
+    const team=getTeam(teamId);
+    currentRole="agent";currentTeamId=teamId;currentUser=agent;
+    document.getElementById("agentNavName").textContent=agent;
+    document.getElementById("agentTeamChip").textContent=team.name;
+    document.getElementById("agentTeamChip").style.background=team.color;
+    showScreen("agentScreen");renderAgentScreen(teamId,agent);
+  }
+}
+function logout(){
+  if(realtimeChannel){realtimeChannel.close();realtimeChannel=null}
+  currentRole="";currentTeamId="";currentUser="";
+  document.getElementById("passcodeInput").value="";
+  setRole("agent");showScreen("loginScreen");
+}
+
+// ---- MANAGER ----
+let curMgrTab="overview";
+function mgrTab(t){
+  curMgrTab=t;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.textContent.trim().toLowerCase()===t));
+  ["mgrOverview","mgrTeams","mgrTeamDetail","mgrAgentDetail","mgrSettings"].forEach(id=>document.getElementById(id).style.display="none");
+  if(t==="overview"){document.getElementById("mgrOverview").style.display="";renderOverview()}
+  else if(t==="teams"){document.getElementById("mgrTeams").style.display="";renderTeams()}
+  else if(t==="settings"){document.getElementById("mgrSettings").style.display="";renderSettings()}
+}
+function renderManager(){mgrTab("overview")}
+
+function renderOverview(){
+  let totalAgents=0,totalLogs=state.logs.length,totalMasteries=0,totalPossible=0,fullyTrained=0;
+  state.teams.forEach(team=>{
+    const active=team.activeAgents||[];totalAgents+=active.length;
+    active.forEach(a=>{
+      const c=agentCounts(team.id,a);const done=team.descs.filter(d=>c[d]>=getTarget(team,d)).length;
+      totalMasteries+=done;totalPossible+=team.descs.length;
+      if(done===team.descs.length)fullyTrained++;
+    });
+  });
+  const overallPct=totalPossible?Math.round((totalMasteries/totalPossible)*100):0;
+  let teamRows="";
+  state.teams.forEach(team=>{
+    const active=team.activeAgents||[];
+    const masteries=active.reduce((acc,a)=>{const c=agentCounts(team.id,a);return acc+team.descs.filter(d=>c[d]>=getTarget(team,d)).length},0);
+    const possible=active.length*team.descs.length;
+    const pct=possible?Math.round((masteries/possible)*100):0;
+    const ft=active.filter(a=>team.descs.every(d=>agentCounts(team.id,a)[d]>=getTarget(team,d))).length;
+    const logs=state.logs.filter(l=>l.teamId===team.id).length;
+    teamRows+=`<tr class="clickable" onclick="showTeamDetail('${team.id}')">
+      <td><div style="display:flex;align-items:center;gap:10px"><div style="width:10px;height:10px;border-radius:50%;background:${team.color};flex-shrink:0"></div><span style="font-weight:500">${team.name}</span></div></td>
+      <td>${active.length} <span style="color:#bbb">/ ${team.agents.length}</span></td>
+      <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill${pct===100?" done":""}" style="width:${pct}%;background:${pct===100?"#22c55e":team.color}"></div></div><span style="font-size:12px;color:#888;min-width:32px">${pct}%</span></div></td>
+      <td>${ft} <span style="color:#bbb">/ ${active.length}</span></td>
+      <td>${logs}</td>
+      <td><span class="pill ${pct===100?"done":pct>0?"in-progress":"not-started"}">${pct===100?"Complete":pct>0?"In progress":"Not started"}</span></td></tr>`;
+  });
+  document.getElementById("mgrOverview").innerHTML=`
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Teams</div><div class="val">${state.teams.length}</div></div>
+      <div class="stat-card"><div class="lbl">Active agents</div><div class="val">${totalAgents}</div></div>
+      <div class="stat-card"><div class="lbl">Tickets logged</div><div class="val">${totalLogs}</div></div>
+      <div class="stat-card"><div class="lbl">Fully trained</div><div class="val">${fullyTrained}</div></div>
+      <div class="stat-card"><div class="lbl">Overall progress</div><div class="val">${overallPct}<span>%</span></div></div>
+    </div>
+    <div class="sec-header"><span class="sec-title">Progress by team</span><span class="sec-sub">Click a row to drill into a team</span></div>
+    <div class="data-table"><table><thead><tr><th>Team</th><th>Active agents</th><th>Progress</th><th>Fully trained</th><th>Tickets</th><th>Status</th></tr></thead>
+    <tbody>${teamRows||'<tr><td colspan="6" class="empty">No teams yet</td></tr>'}</tbody></table></div>`;
+}
+
+function renderTeams(){
+  let cards="";
+  state.teams.forEach(team=>{
+    const active=team.activeAgents||[];
+    const masteries=active.reduce((acc,a)=>{const c=agentCounts(team.id,a);return acc+team.descs.filter(d=>c[d]>=getTarget(team,d)).length},0);
+    const possible=active.length*team.descs.length;
+    const pct=possible?Math.round((masteries/possible)*100):0;
+    const logs=state.logs.filter(l=>l.teamId===team.id).length;
+    cards+=`<div class="team-card" onclick="showTeamDetail('${team.id}')">
+      <div class="team-card-top"><div class="team-icon" style="background:${team.color}">${team.name.slice(0,2).toUpperCase()}</div>
+      <div><div class="team-card-name">${team.name}</div><div class="team-card-sub">${team.descs.length} ticket types</div></div></div>
+      <div class="team-card-stats">
+        <div class="tcs"><div class="tv">${active.length}</div><div class="tl">Active agents</div></div>
+        <div class="tcs"><div class="tv">${logs}</div><div class="tl">Tickets</div></div>
+        <div class="tcs"><div class="tv" style="color:${team.color}">${pct}%</div><div class="tl">Progress</div></div>
+      </div></div>`;
+  });
+  document.getElementById("mgrTeams").innerHTML=`
+    <div class="sec-header"><span class="sec-title">All teams</span><span class="sec-sub">Click a team to view agents</span></div>
+    <div class="team-grid">${cards||'<div class="empty">No teams yet — add one in Settings</div>'}</div>`;
+}
+
+let detailTeamId=null;
+function showTeamDetail(teamId){
+  detailTeamId=teamId;const team=getTeam(teamId);
+  ["mgrOverview","mgrTeams","mgrSettings"].forEach(id=>document.getElementById(id).style.display="none");
+  const el=document.getElementById("mgrTeamDetail");el.style.display="";
+  let cards="";
+  const sorted=[...team.agents].sort((a,b)=>{const aA=isActive(team,a),bA=isActive(team,b);return aA&&!bA?-1:!aA&&bA?1:0});
+  sorted.forEach(a=>{
+    const active=isActive(team,a);const c=agentCounts(teamId,a);
+    const agentDescs=getAgentDescs(teamId,a);
+    const done=agentDescs.filter(d=>c[d]>=getTarget(team,d)).length;
+    const pct=Math.round((done/agentDescs.length)*100)||0;
+    const ini=initials(a);let rows="";
+    if(active){
+      agentDescs.slice(0,4).forEach(d=>{
+        const tgt=getTarget(team,d);
+        const p2=Math.min(100,Math.round((c[d]/tgt)*100));
+        rows+=`<div class="prog-row">${rpb(c[d],tgt)}<span class="lbl">${d}</span><div class="bar-bg"><div class="bar-fill${c[d]>=tgt?" done":""}" style="width:${p2}%;${c[d]<tgt?"background:"+team.color:""}"></div></div><span class="cnt">${c[d]}/${tgt}</span></div>`;
+      });
+      if(agentDescs.length>4)rows+=`<div style="font-size:11px;color:#bbb;margin-top:5px">+${agentDescs.length-4} more types</div>`;
+    } else {rows=`<div style="font-size:12px;color:#bbb;padding:.5rem 0">Training not yet started</div>`}
+    const badgeClass=active?(done===agentDescs.length?"done-b":"active-b"):"inactive-b";
+    const badgeLabel=active?pct+"%":"Inactive";
+    cards+=`<div class="agent-card${active?" clickable":" inactive-card"}" ${active?`onclick="showAgentDetail('${teamId}','${a.replace(/'/g,"\\'")}')"`:""}>
+      <div class="card-top"><div class="avatar" style="background:${active?team.color+"22":"#f0f0f0"};color:${active?team.color:"#bbb"}">${ini}</div>
+      <span class="card-name">${a}</span><span class="badge ${badgeClass}">${badgeLabel}</span></div>${rows}</div>`;
+  });
+  const active=team.activeAgents||[];
+  const masteries=active.reduce((acc,a)=>{const c=agentCounts(teamId,a);return acc+team.descs.filter(d=>c[d]>=getTarget(team,d)).length},0);
+  const possible=active.length*team.descs.length;
+  const pct=possible?Math.round((masteries/possible)*100):0;
+  el.innerHTML=`
+    <div class="detail-header">
+      <button class="btn-back" onclick="backToTeams()">← Teams</button>
+      <div class="team-icon" style="background:${team.color};width:38px;height:38px;border-radius:9px;font-size:14px">${team.name.slice(0,2).toUpperCase()}</div>
+      <div><div class="detail-name">${team.name}</div><div class="detail-sub">${active.length} active agents · ${team.descs.length} ticket types · ${pct}% overall</div></div>
+    </div>
+    <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stat-card"><div class="lbl">Total agents</div><div class="val">${team.agents.length}</div></div>
+      <div class="stat-card"><div class="lbl">Active</div><div class="val">${active.length}</div></div>
+      <div class="stat-card"><div class="lbl">Tickets logged</div><div class="val">${state.logs.filter(l=>l.teamId===teamId).length}</div></div>
+      <div class="stat-card"><div class="lbl">Overall progress</div><div class="val">${pct}<span>%</span></div></div>
+    </div>
+    <div class="sec-header"><span class="sec-title">Agents</span><span class="sec-sub">Click an active agent to view details</span></div>
+    <div class="agent-grid">${cards}</div>`;
+}
+function backToTeams(){document.getElementById("mgrTeamDetail").style.display="none";document.getElementById("mgrTeams").style.display="";renderTeams()}
+
+function showAgentDetail(teamId,agent){
+  const team=getTeam(teamId);
+  document.getElementById("mgrTeamDetail").style.display="none";
+  const el=document.getElementById("mgrAgentDetail");el.style.display="";
+  const myLogs=state.logs.filter(l=>l.teamId===teamId&&l.agent===agent);
+  const c=agentCounts(teamId,agent);
+  const agentDescs=getAgentDescs(teamId,agent);
+  const done=agentDescs.filter(d=>c[d]>=getTarget(team,d)).length;
+  const pct=Math.round((done/agentDescs.length)*100)||0;
+  const ini=initials(agent);let rows="";
+  agentDescs.forEach(d=>{
+    const tgt=getTarget(team,d);
+    const p2=Math.min(100,Math.round((c[d]/tgt)*100));const isDone=c[d]>=tgt;
+    const descLogs=myLogs.filter(l=>l.desc===d);
+    const mkey="mk_"+Math.random().toString(36).slice(2);
+    _modalData[mkey]={desc:d,tickets:descLogs};
+    const ticketNums=descLogs.length
+      ?`<span onclick="openTicketModal('${mkey}')" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:#ede9ff;color:#5b52d6;border:0.5px solid #c4bfff;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:500">${descLogs.length} ticket${descLogs.length!==1?'s':''} →</span>`
+      :'<span style="color:#bbb;font-size:12px">None yet</span>';
+    rows+=`<tr><td style="width:28%">${d}</td>
+      <td style="width:22%"><div class="bar-wrap">${rpb(c[d],tgt)}<div class="bar-bg"><div class="bar-fill${isDone?" done":""}" style="width:${p2}%;${!isDone?"background:"+team.color:""}"></div></div><span style="font-size:12px;color:#888;min-width:32px">${p2}%</span></div></td>
+      <td style="width:10%">${c[d]}<span style="color:#bbb"> / ${tgt}</span></td>
+      <td style="width:12%"><span class="pill ${isDone?"done":c[d]>0?"in-progress":"not-started"}">${isDone?"Done":c[d]>0?"In progress":"Not started"}</span></td>
+      <td style="width:28%"><div style="display:flex;flex-wrap:wrap;gap:4px">${ticketNums}</div></td></tr>`;
+  });
+  el.innerHTML=`
+    <div class="detail-header">
+      <button class="btn-back" onclick="backToTeamDetail('${teamId}')">← ${team.name}</button>
+      <div class="avatar" style="width:40px;height:40px;font-size:14px;background:${team.color}22;color:${team.color}">${ini}</div>
+      <div><div class="detail-name">${agent}</div><div class="detail-sub">${team.name} · ${myLogs.length} tickets · ${done} types mastered · ${pct}% complete</div></div>
+    </div>
+    <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stat-card"><div class="lbl">Total tickets</div><div class="val">${myLogs.length}</div></div>
+      <div class="stat-card"><div class="lbl">Types mastered</div><div class="val">${done}<span>/ ${agentDescs.length}</span></div></div>
+      <div class="stat-card"><div class="lbl">Remaining</div><div class="val">${agentDescs.length-done}</div></div>
+      <div class="stat-card"><div class="lbl">Overall</div><div class="val">${pct}<span>%</span></div></div>
+    </div>
+    <div class="data-table"><table><thead><tr><th>Short description</th><th>Progress</th><th>Tickets</th><th>Status</th><th>Ticket numbers</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function backToTeamDetail(teamId){document.getElementById("mgrAgentDetail").style.display="none";showTeamDetail(teamId)}
+
+// ---- SETTINGS ----
+let settingsTeamId=null;
+function renderSettings(){
+  const teamTabs=state.teams.map(t=>`<button class="team-filter-btn${settingsTeamId===t.id?" active":""}" onclick="setSettingsTeam('${t.id}')">${t.name}</button>`).join("");
+  let teamSection="";
+  if(settingsTeamId){
+    const team=getTeam(settingsTeamId);
+    const agentItems=team.agents.map((a,i)=>{
+      const active=isActive(team,a);
+      const offCount=(state.agentDescsOff[agentDescKey(settingsTeamId,a)]||[]).length;
+      const assignedLevel=(team.agentLevels||{})[a];
+      const agentType=getAgentType(settingsTeamId,a);
+      const typeColor=agentType==="specialist"?"#ef4444":agentType==="analyst"?"#0ea5e9":"#aaa";
+      const typeBg=agentType==="specialist"?"#fff1f1":agentType==="analyst"?"#e0f2fe":"#f2f3f5";
+      return `<div class="list-item">
+        <div class="list-item-left"><div class="status-dot ${active?"on":"off"}"></div><span>${a}</span>
+          ${assignedLevel?`<span style="font-size:11px;background:#ede9ff;color:#5b52d6;padding:2px 7px;border-radius:8px;margin-left:4px">${assignedLevel}</span>`:""}
+          ${agentType?`<span style="font-size:11px;background:${typeBg};color:${typeColor};padding:2px 7px;border-radius:8px;margin-left:4px">${agentType==="specialist"?"Specialist":"Analyst"}</span>`:""}
+          ${offCount>0?`<span style="font-size:11px;color:#f59e0b;margin-left:4px">${offCount} type${offCount!==1?"s":""} removed</span>`:""}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <select onchange="setAgentType('${settingsTeamId}','${a.replace(/'/g,"\\'")}',this.value);renderSettings()" style="font-size:11px;padding:3px 7px;border:0.5px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;color:#666;outline:none">
+            <option value="" ${!agentType?"selected":""}>— Role —</option>
+            <option value="specialist" ${agentType==="specialist"?"selected":""}>Specialist (AHT 15m)</option>
+            <option value="analyst" ${agentType==="analyst"?"selected":""}>Analyst (AHT 10m)</option>
+          </select>
+          ${active&&team.trainingLevels&&team.trainingLevels.length>0?`<button onclick="showLevelPickerModal('${settingsTeamId}','${a.replace(/'/g,"\\'")}');event.stopPropagation()" style="font-size:11px;padding:3px 9px;border:0.5px solid #c4bfff;border-radius:6px;background:#ede9ff;cursor:pointer;color:#5b52d6">Level</button>`:""}
+          <button onclick="toggleAgentTypesPanel('${settingsTeamId}','${a.replace(/'/g,"\\'")}',${i})" style="font-size:11px;padding:3px 9px;border:0.5px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;color:#666">Types</button>
+          <label class="toggle"><input type="checkbox" data-agent-toggle="${settingsTeamId}||${a.replace(/'/g,"\\'")}}" ${active?"checked":""} onchange="toggleAgent('${settingsTeamId}','${a.replace(/'/g,"\\'")}',this.checked)"><span class="slider"></span></label>
+          <button class="btn-del" onclick="delAgent('${settingsTeamId}',${i})">✕</button>
+        </div></div>
+      <div id="atp_${settingsTeamId}_${i}" style="display:none;padding:8px 10px 4px 26px;border:0.5px solid #e2e4ea;border-top:none;border-radius:0 0 8px 8px;background:#fafbfc;margin-top:-5px">
+        <div style="font-size:11px;color:#999;margin-bottom:6px">Uncheck to remove a type from this agent</div>
+        <div style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto">
+          ${team.descs.map(d=>{
+            const off=isDescOffForAgent(settingsTeamId,a,d);
+            return `<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:3px 0">
+              <input type="checkbox" ${off?"":"checked"} onchange="toggleAgentDesc('${settingsTeamId}','${a.replace(/'/g,"\\'")}','${d.replace(/'/g,"\\'")}',this.checked)" style="width:13px;height:13px;accent-color:#6c63ff">
+              <span style="color:${off?"#bbb":"#444"}">${d}</span></label>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }).join("");
+    const descItems=team.descs.map((d,i)=>{
+      const tgt=getTarget(team,d);
+      return `<div class="list-item"><span style="flex:1">${d}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <label style="font-size:11px;color:#999;white-space:nowrap">Target:</label>
+          <input type="number" min="1" max="999" value="${tgt}" onchange="setDescTarget('${settingsTeamId}','${d.replace(/'/g,"\\'")}',this.value)" style="width:56px;padding:4px 6px;border:0.5px solid #ddd;border-radius:6px;font-size:12px;text-align:center;outline:none">
+          <button class="btn-del" onclick="delDesc('${settingsTeamId}',${i})">✕</button>
+        </div></div>`;
+    }).join("");
+    // Training levels section
+    const levelItems=(team.trainingLevels||[]).map((l,li)=>`
+      <div style="border:0.5px solid #e2e4ea;border-radius:10px;padding:10px 12px;margin-bottom:6px;background:#fafbfc">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span style="font-weight:500;font-size:13px">${l.name}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:#999">${l.descs.length} types</span>
+            <button onclick="editLevelDescs('${settingsTeamId}',${li})" style="font-size:11px;padding:3px 9px;border:0.5px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;color:#666">Edit types</button>
+            <button class="btn-del" onclick="delLevel('${settingsTeamId}',${li})">✕</button>
+          </div>
+        </div>
+        <div id="lvledit_${settingsTeamId}_${li}" style="display:none;border-top:0.5px solid #e2e4ea;padding-top:8px">
+          <div style="font-size:11px;color:#999;margin-bottom:6px">Check which ticket types belong to this level</div>
+          <div style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto">
+            ${team.descs.map(d=>`<label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:2px 0">
+              <input type="checkbox" ${l.descs.includes(d)?"checked":""} onchange="toggleLevelDesc('${settingsTeamId}',${li},'${d.replace(/'/g,"\\'")}',this.checked)" style="width:13px;height:13px;accent-color:#6c63ff">
+              <span>${d}</span></label>`).join("")}
+          </div>
+        </div>
+      </div>`).join("");
+    teamSection=`
+      <div class="settings-card">
+        <h3>Agents for <span style="color:${team.color}">${team.name}</span> <span style="font-size:12px;font-weight:400;color:#999">— toggle to activate</span></h3>
+        <div class="item-list">${agentItems||'<div class="empty">No agents</div>'}</div>
+        <div class="add-row"><input id="newAgent" placeholder="Full name"><button class="btn-add" onclick="addAgent('${settingsTeamId}')">Add agent</button></div>
+      </div>
+      <div class="settings-card">
+        <h3>Ticket types for <span style="color:${team.color}">${team.name}</span> <span style="font-size:12px;font-weight:400;color:#999">(${team.descs.length} types · set target per type)</span></h3>
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f4f3ff;border-radius:9px;margin-bottom:1rem;border:0.5px solid #c4bfff">
+          <span style="font-size:13px;font-weight:500;color:#5b52d6;flex:1">🎯 Monthly ticket target per agent</span>
+          <input type="number" min="1" max="99999" value="${getTotalTarget(team)||""}" placeholder="e.g. 650" onchange="setTotalTarget('${settingsTeamId}',this.value)" style="width:90px;padding:6px 10px;border:0.5px solid #c4bfff;border-radius:8px;font-size:13px;font-weight:500;text-align:center;outline:none;background:#fff;color:#1a1a1a">
+          <span style="font-size:12px;color:#888">tickets</span>
+        </div>
+        <div class="item-list">${descItems}</div>
+        <div class="add-row"><input id="newDesc" placeholder="Short description"><button class="btn-add" onclick="addDesc('${settingsTeamId}')">Add type</button><button class="btn-add" style="background:#0ea5e9;white-space:nowrap" onclick="openBulkDescModal('${settingsTeamId}')">⬆ Bulk import</button></div>
+      </div>
+      <div class="settings-card">
+        <h3>Training levels for <span style="color:${team.color}">${team.name}</span> <span style="font-size:12px;font-weight:400;color:#999">— assign ticket types per level</span></h3>
+        ${levelItems||'<div class="empty" style="margin-bottom:1rem">No levels yet — add one below</div>'}
+        <div class="add-row"><input id="newLevelName" placeholder="Level name (e.g. Level 1)"><button class="btn-add" onclick="addLevel('${settingsTeamId}')">Add level</button></div>
+      </div>`;
+  }
+  const swatches=COLORS.map(col=>`<div class="swatch-opt" style="background:${col}" onclick="setNewTeamColor('${col}')" id="sw_${col.replace('#','')}"></div>`).join("");
+  document.getElementById("mgrSettings").innerHTML=`
+    <div class="settings-card">
+      <h3>Teams</h3>
+      <div class="item-list">${state.teams.map((t,i)=>`<div class="list-item">
+        <div class="list-item-left"><div style="width:10px;height:10px;border-radius:50%;background:${t.color};flex-shrink:0"></div><span>${t.name}</span></div>
+        <button class="btn-del" onclick="delTeam('${t.id}')">✕</button></div>`).join("")||'<div class="empty">No teams</div>'}</div>
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:12px;color:#666;margin-bottom:6px;font-weight:500">Team color</div>
+        <div class="swatch-row">${swatches}</div>
+      </div>
+      <div class="add-row"><input id="newTeamName" placeholder="Team name (e.g. ServiceNow)"><button class="btn-add" onclick="addTeam()">Add team</button></div>
+    </div>
+    <div class="settings-card">
+      <h3>Manage agents & ticket types</h3>
+      <div class="team-select-bar" style="margin-bottom:1rem">${teamTabs||'<span style="font-size:13px;color:#bbb">Add a team first</span>'}</div>
+      ${teamSection||'<div class="empty" style="padding:1rem 0">Select a team above to manage its agents and ticket types</div>'}
+    </div>`;
+  document.querySelectorAll(".swatch-opt").forEach(s=>s.classList.remove("selected"));
+  const sw=document.getElementById("sw_"+(_newTeamColor||COLORS[0]).replace("#",""));
+  if(sw)sw.classList.add("selected");
+}
+
+let _newTeamColor=COLORS[0];
+function setNewTeamColor(col){
+  _newTeamColor=col;
+  document.querySelectorAll(".swatch-opt").forEach(s=>s.classList.remove("selected"));
+  const sw=document.getElementById("sw_"+col.replace("#",""));if(sw)sw.classList.add("selected");
+}
+function setSettingsTeam(id){settingsTeamId=id;renderSettings()}
+function toggleAgentTypesPanel(teamId,agent,idx){
+  const el=document.getElementById("atp_"+teamId+"_"+idx);
+  if(el)el.style.display=el.style.display==="none"?"block":"none";
+}
+
+// ---- LOCAL EXTRAS (desc_targets, training_levels, agent_levels) ----
+// These are stored in localStorage until the Supabase schema is updated
+function localKey(teamId){return "itsd_ext_"+teamId}
+function loadLocalExtras(teamId){
+  try{return JSON.parse(localStorage.getItem(localKey(teamId))||"{}")}catch{return{}}
+}
+function saveLocalExtras(teamId,extras){
+  try{localStorage.setItem(localKey(teamId),JSON.stringify(extras))}catch{}
+}
+
+// ---- SUPABASE WRITE HELPERS ----
+async function saveTeam(team){
+  // Save only the columns that exist in Supabase
+  await sb(`teams?id=eq.${team.id}`,"PATCH",{
+    name:team.name,color:team.color,
+    agents:team.agents,active_agents:team.activeAgents,descs:team.descs
+  });
+  // Save new fields locally
+  saveLocalExtras(team.id,{
+    descTargets:team.descTargets||{},
+    trainingLevels:team.trainingLevels||[],
+    agentLevels:team.agentLevels||{},
+    agentTypes:loadLocalExtras(team.id).agentTypes||{}
+  });
+}
+
+async function addTeam(){
+  const name=document.getElementById("newTeamName").value.trim();if(!name)return;
+  if(state.teams.find(t=>t.name.toLowerCase()===name.toLowerCase())){showToast("Team already exists");return}
+  const newTeam={id:uid(),name,color:_newTeamColor||COLORS[0],agents:[],activeAgents:[],descs:[]};
+  try{
+    await sb("teams","POST",{id:newTeam.id,name:newTeam.name,color:newTeam.color,agents:[],active_agents:[],descs:[]});
+    saveLocalExtras(newTeam.id,{descTargets:{},trainingLevels:[],agentLevels:{}});
+    await loadAll();populateTeamSelect();renderSettings();showToast("Team added");
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function delTeam(id){
+  try{
+    await sb(`teams?id=eq.${id}`,"DELETE");
+    try{localStorage.removeItem(localKey(id))}catch{}
+    if(settingsTeamId===id)settingsTeamId=null;
+    await loadAll();populateTeamSelect();renderSettings();showToast("Team removed");
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function toggleAgent(teamId,name,on){
+  if(on){
+    // If team has training levels, show level picker modal first
+    const team=getTeam(teamId);
+    if(team.trainingLevels&&team.trainingLevels.length>0){
+      showLevelPickerModal(teamId,name);
+      // Revert checkbox visually until confirmed
+      const cb=document.querySelector(`input[data-agent-toggle="${teamId}||${name}"]`);
+      if(cb)cb.checked=false;
+      return;
+    }
+  }
+  const team=getTeam(teamId);
+  if(on){if(!team.activeAgents.includes(name))team.activeAgents.push(name)}
+  else{
+    team.activeAgents=team.activeAgents.filter(a=>a!==name);
+    if(team.agentLevels){delete team.agentLevels[name]}
+  }
+  try{
+    await saveTeam(team);await loadAll();populateAgentSelect();renderSettings();
+    showToast(on?`Training started for ${name}`:`Stopped for ${name}`);
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function addAgent(teamId){
+  const v=document.getElementById("newAgent").value.trim();if(!v)return;
+  const team=getTeam(teamId);
+  if(team.agents.includes(v)){showToast("Already exists");return}
+  team.agents.push(v);
+  try{await saveTeam(team);await loadAll();renderSettings();showToast("Agent added")}
+  catch(e){showToast("Error: "+e.message)}
+}
+async function delAgent(teamId,i){
+  const team=getTeam(teamId);const n=team.agents[i];
+  team.agents.splice(i,1);team.activeAgents=team.activeAgents.filter(a=>a!==n);
+  if(team.agentLevels)delete team.agentLevels[n];
+  try{
+    await saveTeam(team);
+    await sb(`agent_descs_off?team_id=eq.${teamId}&agent=eq.${encodeURIComponent(n)}`,"DELETE");
+    await loadAll();populateAgentSelect();renderSettings();showToast("Removed");
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function addDesc(teamId){
+  const v=document.getElementById("newDesc").value.trim();if(!v)return;
+  const team=getTeam(teamId);
+  if(team.descs.includes(v)){showToast("Already exists");return}
+  team.descs.push(v);
+  // Auto-add to Analyst or Specialist level if those levels exist
+  const analystLevel=(team.trainingLevels||[]).find(l=>l.name.toLowerCase()==="analyst");
+  const specialistLevel=(team.trainingLevels||[]).find(l=>l.name.toLowerCase()==="specialist");
+  if(isAnalystTicket(v)&&analystLevel&&!analystLevel.descs.includes(v))analystLevel.descs.push(v);
+  else if(!isAnalystTicket(v)&&specialistLevel&&!specialistLevel.descs.includes(v))specialistLevel.descs.push(v);
+  try{await saveTeam(team);await loadAll();renderSettings();showToast("Added")}
+  catch(e){showToast("Error: "+e.message)}
+}
+function openBulkDescModal(teamId){
+  const team=getTeam(teamId);
+  document.getElementById("bulkDescTeamId").value=teamId;
+  document.getElementById("bulkDescTextarea").value="";
+  document.getElementById("bulkDescPreview").innerHTML="";
+  document.getElementById("bulkDescConfirmBtn").disabled=true;
+  document.getElementById("bulkDescModal").style.display="flex";
+  document.getElementById("bulkDescTextarea").focus();
+}
+function closeBulkDescModal(){
+  document.getElementById("bulkDescModal").style.display="none";
+}
+function previewBulkDescs(){
+  const teamId=document.getElementById("bulkDescTeamId").value;
+  const team=getTeam(teamId);
+  const raw=document.getElementById("bulkDescTextarea").value;
+  const lines=raw.split("\n").map(l=>l.trim()).filter(l=>l.length>0);
+  const dupes=[],toAdd=[];
+  lines.forEach(l=>{
+    if(team.descs.includes(l))dupes.push(l);
+    else if(!toAdd.includes(l))toAdd.push(l);
+  });
+  let html="";
+  if(toAdd.length===0&&dupes.length===0){
+    html='<div style="font-size:13px;color:#bbb;text-align:center;padding:.75rem">Nothing to add — paste ticket types above</div>';
+  } else {
+    if(toAdd.length>0){
+      html+=`<div style="font-size:11px;font-weight:500;color:#15803d;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">${toAdd.length} will be added</div>`;
+      html+=toAdd.map(d=>{
+        const pool=isAnalystTicket(d)?"Analyst":"Specialist";
+        const poolColor=isAnalystTicket(d)?"#0ea5e9":"#f59e0b";
+        const poolBg=isAnalystTicket(d)?"#e0f2fe":"#fef3c7";
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border:0.5px solid #dcfce7;border-radius:7px;margin-bottom:4px;background:#f0fdf4;font-size:12px">
+          <span style="color:#166534;flex:1">${d}</span>
+          <span style="font-size:11px;padding:2px 7px;border-radius:6px;background:${poolBg};color:${poolColor};font-weight:500;white-space:nowrap;margin-left:8px">${pool}</span>
+        </div>`;
+      }).join("");
+    }
+    if(dupes.length>0){
+      html+=`<div style="font-size:11px;font-weight:500;color:#999;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.04em">${dupes.length} already exist (skipped)</div>`;
+      html+=dupes.map(d=>`<div style="padding:6px 10px;border:0.5px solid #f0f0f0;border-radius:7px;margin-bottom:4px;background:#fafbfc;font-size:12px;color:#bbb">${d}</div>`).join("");
+    }
+  }
+  document.getElementById("bulkDescPreview").innerHTML=html;
+  document.getElementById("bulkDescConfirmBtn").disabled=toAdd.length===0;
+  document.getElementById("bulkDescConfirmBtn").textContent=toAdd.length>0?`Add ${toAdd.length} type${toAdd.length!==1?"s":""}  →`:"Nothing new to add";
+}
+async function confirmBulkDescs(){
+  const teamId=document.getElementById("bulkDescTeamId").value;
+  const team=getTeam(teamId);
+  const raw=document.getElementById("bulkDescTextarea").value;
+  const lines=raw.split("\n").map(l=>l.trim()).filter(l=>l.length>0);
+  const toAdd=lines.filter(l=>!team.descs.includes(l)&&l.length>0).filter((l,i,a)=>a.indexOf(l)===i);
+  if(toAdd.length===0){closeBulkDescModal();return;}
+  const analystLevel=(team.trainingLevels||[]).find(l=>l.name.toLowerCase()==="analyst");
+  const specialistLevel=(team.trainingLevels||[]).find(l=>l.name.toLowerCase()==="specialist");
+  toAdd.forEach(v=>{
+    team.descs.push(v);
+    if(isAnalystTicket(v)&&analystLevel&&!analystLevel.descs.includes(v))analystLevel.descs.push(v);
+    else if(!isAnalystTicket(v)&&specialistLevel&&!specialistLevel.descs.includes(v))specialistLevel.descs.push(v);
+  });
+  try{
+    await saveTeam(team);await loadAll();
+    closeBulkDescModal();renderSettings();
+    showToast(`${toAdd.length} ticket type${toAdd.length!==1?"s":""} added`);
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function delDesc(teamId,i){
+  const team=getTeam(teamId);const d=team.descs[i];
+  team.descs.splice(i,1);
+  // Remove from training levels too
+  (team.trainingLevels||[]).forEach(l=>{l.descs=l.descs.filter(x=>x!==d)});
+  if(team.descTargets)delete team.descTargets[d];
+  try{
+    await saveTeam(team);
+    await sb(`agent_descs_off?team_id=eq.${teamId}&description=eq.${encodeURIComponent(d)}`,"DELETE");
+    await loadAll();renderSettings();showToast("Removed");
+  }catch(e){showToast("Error: "+e.message)}
+}
+async function setTotalTarget(teamId,val){
+  const n=Math.max(1,parseInt(val)||0);
+  const ext=loadLocalExtras(teamId);
+  ext.totalTarget=n;
+  saveLocalExtras(teamId,ext);
+  showToast("Total ticket target updated");
+}
+async function setDescTarget(teamId,desc,val){
+  const team=getTeam(teamId);const n=Math.max(1,parseInt(val)||DEFAULT_TARGET);
+  if(!team.descTargets)team.descTargets={};
+  team.descTargets[desc]=n;
+  try{await saveTeam(team);await loadAll();showToast("Target updated")}
+  catch(e){showToast("Error: "+e.message)}
+}
+async function addLevel(teamId){
+  const v=document.getElementById("newLevelName").value.trim();if(!v)return;
+  const team=getTeam(teamId);
+  if(!team.trainingLevels)team.trainingLevels=[];
+  if(team.trainingLevels.find(l=>l.name.toLowerCase()===v.toLowerCase())){showToast("Level already exists");return}
+  team.trainingLevels.push({name:v,descs:[]});
+  try{await saveTeam(team);await loadAll();renderSettings();showToast("Level added")}
+  catch(e){showToast("Error: "+e.message)}
+}
+async function delLevel(teamId,li){
+  const team=getTeam(teamId);
+  const levelName=team.trainingLevels[li].name;
+  team.trainingLevels.splice(li,1);
+  // Clear level assignment from agents who had this level
+  if(team.agentLevels){
+    Object.keys(team.agentLevels).forEach(a=>{if(team.agentLevels[a]===levelName)delete team.agentLevels[a]});
+  }
+  try{await saveTeam(team);await loadAll();renderSettings();showToast("Level removed")}
+  catch(e){showToast("Error: "+e.message)}
+}
+function editLevelDescs(teamId,li){
+  const el=document.getElementById(`lvledit_${teamId}_${li}`);
+  if(el)el.style.display=el.style.display==="none"?"block":"none";
+}
+async function toggleLevelDesc(teamId,li,desc,on){
+  const team=getTeam(teamId);
+  if(!team.trainingLevels[li])return;
+  if(on){if(!team.trainingLevels[li].descs.includes(desc))team.trainingLevels[li].descs.push(desc)}
+  else{team.trainingLevels[li].descs=team.trainingLevels[li].descs.filter(d=>d!==desc)}
+  try{await saveTeam(team);await loadAll();}
+  catch(e){showToast("Error: "+e.message)}
+}
+async function toggleAgentDesc(teamId,agent,desc,on){
+  try{
+    if(on){
+      await sb(`agent_descs_off?team_id=eq.${teamId}&agent=eq.${encodeURIComponent(agent)}&description=eq.${encodeURIComponent(desc)}`,"DELETE");
+    } else {
+      await sb("agent_descs_off","POST",{team_id:teamId,agent,description:desc});
+    }
+    await loadAll();renderSettings();
+  }catch(e){showToast("Error: "+e.message)}
+}
+
+// ---- LEVEL PICKER MODAL ----
+let _lpTeamId=null,_lpAgent=null,_lpSelected=null;
+function showLevelPickerModal(teamId,agent){
+  _lpTeamId=teamId;_lpAgent=agent;_lpSelected=null;
+  const team=getTeam(teamId);
+  document.getElementById("lpModalSub").textContent=`Select a training level for ${agent}`;
+  const levels=team.trainingLevels||[];
+  const currentLevel=(team.agentLevels||{})[agent];
+  document.getElementById("lpModalBody").innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:.5rem">
+      <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1.5px solid ${!currentLevel?"#6c63ff":"#e2e4ea"};border-radius:10px;cursor:pointer;background:${!currentLevel?"#f4f3ff":"#fafbfc"}" onclick="selectLevel(null)">
+        <input type="radio" name="lvlPick" value="" ${!currentLevel?"checked":""} style="margin-top:2px;accent-color:#6c63ff">
+        <div><div style="font-size:13px;font-weight:500;color:#1a1a1a">No level (all ticket types)</div>
+        <div style="font-size:12px;color:#888;margin-top:2px">${team.descs.length} ticket types</div></div>
+      </label>
+      ${levels.map(l=>{
+        const isAnalyst=l.name.toLowerCase()==="analyst";
+        const isSpecialist=l.name.toLowerCase()==="specialist";
+        const icon=isAnalyst?"👤":isSpecialist?"⚙️":"📋";
+        const desc=isAnalyst?"Access & account tickets — trained first (AHT 10 min)":isSpecialist?"Operational tickets — trained after Analyst (AHT 15 min)":l.descs.slice(0,2).join(", ");
+        return `
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1.5px solid ${currentLevel===l.name?"#6c63ff":"#e2e4ea"};border-radius:10px;cursor:pointer;background:${currentLevel===l.name?"#f4f3ff":"#fafbfc"}" onclick="selectLevel('${l.name.replace(/'/g,"\\'")}')">
+          <input type="radio" name="lvlPick" value="${l.name}" ${currentLevel===l.name?"checked":""} style="margin-top:2px;accent-color:#6c63ff">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;color:#1a1a1a">${icon} ${l.name}</div>
+            <div style="font-size:12px;color:#888;margin-top:2px">${desc}</div>
+            <div style="font-size:11px;color:#bbb;margin-top:2px">${l.descs.length} ticket type${l.descs.length!==1?"s":""}</div>
+          </div>
+        </label>`}).join("")}
+    </div>`;
+  _lpSelected=currentLevel||null;
+  document.getElementById("levelPickerModal").style.display="flex";
+}
+function selectLevel(name){
+  _lpSelected=name||null;
+  document.querySelectorAll("#lpModalBody label").forEach(lbl=>{
+    const radio=lbl.querySelector("input[type=radio]");
+    const val=radio?radio.value:"";
+    const sel=(name===null&&val==="")||(name&&val===name);
+    lbl.style.borderColor=sel?"#6c63ff":"#e2e4ea";
+    lbl.style.background=sel?"#f4f3ff":"#fafbfc";
+    if(radio)radio.checked=sel;
+  });
+}
+function closeLevelPicker(){
+  document.getElementById("levelPickerModal").style.display="none";
+  _lpTeamId=null;_lpAgent=null;_lpSelected=null;
+  renderSettings();
+}
+async function confirmLevelPicker(){
+  if(!_lpTeamId||!_lpAgent)return;
+  const team=getTeam(_lpTeamId);
+  if(!team.activeAgents.includes(_lpAgent))team.activeAgents.push(_lpAgent);
+  if(!team.agentLevels)team.agentLevels={};
+  if(_lpSelected){team.agentLevels[_lpAgent]=_lpSelected}
+  else{delete team.agentLevels[_lpAgent]}
+  try{
+    await saveTeam(team);await loadAll();populateAgentSelect();
+    document.getElementById("levelPickerModal").style.display="none";
+    renderSettings();
+    showToast(`Training started for ${_lpAgent}${_lpSelected?" ("+_lpSelected+")":""}`);
+    _lpTeamId=null;_lpAgent=null;_lpSelected=null;
+  }catch(e){showToast("Error: "+e.message)}
+}
+
+function renderAgentScreen(teamId,agent){
+  currentTeamId=teamId;currentUser=agent;
+  const team=getTeam(teamId);if(!team)return;
+  const agentDescs=getAgentDescs(teamId,agent);
+  const descOpts=agentDescs.map(d=>`<option value="${d}">${d}</option>`).join("");
+  const myLogs=state.logs.filter(l=>l.teamId===teamId&&l.agent===agent);
+  const c=agentCounts(teamId,agent);
+  const done=agentDescs.filter(d=>c[d]>=getTarget(team,d)).length;
+  const pct=agentDescs.length?Math.round((done/agentDescs.length)*100):0;
+  const assignedLevel=(team.agentLevels||{})[agent];
+  const agentType=getAgentType(teamId,agent);
+  const minutesLogged=calcMinutesForAgent(teamId,agent);
+  const mpct=Math.min(100,Math.round((minutesLogged/MONTHLY_MINUTES)*100));
+  const mBarColor=mpct>=100?"#22c55e":mpct>=50?"#f59e0b":"#ef4444";
+  const mRemaining=Math.max(0,MONTHLY_MINUTES-minutesLogged);
+  const ticketTarget=agentType?getMonthlyTicketTarget(agentType):null;
+  const ahtLabel=agentType==="analyst"?"Analyst · AHT 10 min/ticket":agentType==="specialist"?"Specialist · AHT 15 min/ticket":"Role not set";
+  const typeColor=agentType==="specialist"?"#ef4444":agentType==="analyst"?"#0ea5e9":"#aaa";
+
+  const totalTargetCard=`
+  <div style="background:#fff;border-radius:14px;border:0.5px solid #e2e4ea;padding:1.5rem;margin-bottom:1.25rem">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:15px;font-weight:500;color:#1a1a1a">🎯 Monthly target</div>
+        <div style="font-size:12px;color:${typeColor};margin-top:3px;font-weight:500">${ahtLabel}</div>
+        <div style="margin-top:10px;font-size:24px;font-weight:600;color:${mBarColor};line-height:1">${minutesLogged.toLocaleString()} <span style="font-size:13px;font-weight:400;color:#999">/ ${MONTHLY_MINUTES.toLocaleString()} min</span></div>
+        ${ticketTarget?`<div style="font-size:12px;color:#999;margin-top:5px">≈ ${myLogs.length} / ${ticketTarget} tickets @ ${agentType==="analyst"?AHT_ANALYST:AHT_SPECIALIST} min each</div>`:""}
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:40px;font-weight:600;color:${mBarColor};line-height:1">${mpct}%</div>
+        <div style="font-size:11px;color:#999;margin-top:5px">${mpct>=100?"complete":"of 9,570 min"}</div>
+      </div>
+    </div>
+    <div style="height:16px;background:#f0f0f0;border-radius:8px;overflow:hidden;margin-bottom:.75rem">
+      <div style="height:100%;width:${mpct}%;background:${mBarColor};border-radius:8px;transition:width .6s,background .6s"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;flex-wrap:wrap;gap:4px">
+      <span style="color:${mBarColor};font-weight:500">${mpct>=100?"🎉 Monthly target reached!":mRemaining.toLocaleString()+" min remaining"}</span>
+      <span style="color:#999">22 days · 7.25 hrs/day · 9,570 min total</span>
+    </div>
+  </div>`;
+
+  let progRows="";
+  agentDescs.forEach(d=>{
+    const tgt=getTarget(team,d);
+    const p2=Math.min(100,Math.round((c[d]/tgt)*100));const isDone=c[d]>=tgt;
+    progRows+=`<div class="prog-row">${rpb(c[d],tgt)}<span class="lbl" title="${d}">${d}</span><div class="bar-bg"><div class="bar-fill${isDone?" done":""}" style="width:${p2}%;${!isDone?"background:"+team.color:""}"></div></div><span class="cnt">${c[d]}/${tgt}</span></div>`;
+  });
+  const histItems=myLogs.slice().reverse().slice(0,20).map(l=>`<div class="history-item"><span><b>${l.ticket}</b> &nbsp;·&nbsp; ${l.desc}</span><span class="tick">${l.date}</span></div>`).join("");
+  const esc=s=>s.replace(/'/g,"\\'").replace(/`/g,"\\`");
+  document.getElementById("agentMain").innerHTML=`
+    <div class="log-form">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+        <div class="log-form-title" style="margin-bottom:0">Log a ticket</div>
+        <label style="padding:7px 14px;background:#10b981;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+          ⬆ Upload Excel
+          <input type="file" accept=".xlsx,.xls" onchange="handleExcelUpload(event,'${esc(teamId)}','${esc(agent)}')" style="display:none">
+        </label>
+      </div>
+      <div class="two-col">
+        <div class="form-group">
+          <label>Ticket number <span style="font-size:11px;color:#aaa;font-weight:400">(SCTASK / INC / IMS)</span></label>
+          <input type="text" id="ticketNum" placeholder="e.g. SCTASK0012345" oninput="onTicketNumInput(this.value,'${esc(teamId)}','${esc(agent)}')" style="text-transform:uppercase">
+        </div>
+        <div class="form-group" id="ticketDescGroup">
+          <label>Short description</label>
+          <select id="ticketDesc"><option value="">— Enter ticket number first —</option></select>
+        </div>
+      </div>
+      <div id="ticketPrefixHint" style="font-size:12px;color:#f59e0b;margin-bottom:.5rem;display:none"></div>
+      <button onclick="logTicket('${esc(teamId)}','${esc(agent)}')" style="padding:9px 24px;background:${team.color};color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;margin-top:.25rem">Log ticket</button>
+    </div>
+    ${totalTargetCard}
+    <div class="agent-prog-card">
+      <h2>My progress${assignedLevel?` <span style="font-size:12px;font-weight:400;background:#ede9ff;color:#5b52d6;padding:3px 10px;border-radius:8px;margin-left:6px">${assignedLevel}</span>`:""}${agentType?` <span style="font-size:12px;font-weight:400;background:${agentType==="specialist"?"#fff1f1":"#e0f2fe"};color:${agentType==="specialist"?"#ef4444":"#0ea5e9"};padding:3px 10px;border-radius:8px;margin-left:6px">${agentType==="specialist"?"Specialist":"Analyst"}</span>`:""}</h2>
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="v" style="color:${team.color}">${myLogs.length}</div><div class="l">Tickets logged</div></div>
+        <div class="mini-stat"><div class="v" style="color:${team.color}">${minutesLogged.toLocaleString()}</div><div class="l">Minutes logged</div></div>
+        <div class="mini-stat"><div class="v" style="color:${team.color}">${done}</div><div class="l">Types mastered</div></div>
+        <div class="mini-stat"><div class="v" style="color:${team.color}">${pct}%</div><div class="l">Overall progress</div></div>
+      </div>
+      ${progRows}
+    </div>
+    <div class="history-card">
+      <h2>Recent logs</h2>
+      <div class="history-list">${histItems||'<div class="empty">No tickets logged yet</div>'}</div>
+    </div>`;
+}
+
+function onTicketNumInput(val,teamId,agent){
+  val=val.toUpperCase().trim();
+  const sel=document.getElementById("ticketDesc");
+  const hint=document.getElementById("ticketPrefixHint");
+  if(!sel)return;
+  if(val.startsWith("INC")){
+    sel.innerHTML='<option value="Incidents">Incidents</option>';
+    sel.disabled=true;
+    sel.style.background="#f8f8fb";sel.style.color="#888";
+    if(hint){hint.style.display="none"}
+  } else if(val.startsWith("IMS")){
+    sel.innerHTML='<option value="Interactions">Interactions</option>';
+    sel.disabled=true;
+    sel.style.background="#f8f8fb";sel.style.color="#888";
+    if(hint){hint.style.display="none"}
+  } else if(val.startsWith("SCTASK")){
+    const agentDescs=getAgentDescs(teamId,agent);
+    sel.innerHTML='<option value="">— Select type —</option>'+agentDescs.map(d=>`<option value="${d}">${d}</option>`).join("");
+    sel.disabled=false;
+    sel.style.background="";sel.style.color="";
+    if(hint){hint.style.display="none"}
+  } else if(val.length===0){
+    sel.innerHTML='<option value="">— Enter ticket number first —</option>';
+    sel.disabled=false;
+    sel.style.background="";sel.style.color="";
+    if(hint){hint.style.display="none"}
+  } else {
+    sel.innerHTML='<option value="">— Invalid prefix —</option>';
+    sel.disabled=true;
+    sel.style.background="#fff5f5";sel.style.color="#e24b4a";
+    if(hint){hint.textContent="Only SCTASK, INC, or IMS tickets are accepted";hint.style.display="block"}
+  }
+}
+
+async function logTicket(teamId,agent){
+  const rawNum=document.getElementById("ticketNum").value.trim().toUpperCase();
+  const desc=document.getElementById("ticketDesc").value;
+  if(!rawNum){showToast("Enter a ticket number");return}
+  const validPrefix=rawNum.startsWith("SCTASK")||rawNum.startsWith("INC")||rawNum.startsWith("IMS");
+  if(!validPrefix){showToast("Only SCTASK, INC, or IMS tickets accepted");return}
+  if(!desc){showToast("Select a short description");return}
+  if(state.logs.find(l=>l.teamId===teamId&&l.agent===agent&&l.ticket===rawNum)){showToast("Ticket already logged");return}
+  try{
+    await sb("logs","POST",{team_id:teamId,agent,ticket:rawNum,description:desc,date:new Date().toLocaleDateString()});
+    await loadAll();showToast("Ticket logged!");renderAgentScreen(teamId,agent);
+  }catch(e){showToast("Error: "+e.message)}
+}
+
+async function handleExcelUpload(e,teamId,agent){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async function(ev){
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+      const agentDescs=getAgentDescs(teamId,agent);
+      let toInsert=[],dupes=0,unmatched=0;
+      const today=new Date().toLocaleDateString();
+      rows.forEach((row,idx)=>{
+        if(idx===0)return;
+        const ticketNum=String(row[0]||"").trim().toUpperCase();
+        const rawDesc=String(row[1]||"").trim();
+        if(!ticketNum)return;
+        const isINC=ticketNum.startsWith("INC");
+        const isIMS=ticketNum.startsWith("IMS");
+        const isSCTASK=ticketNum.startsWith("SCTASK");
+        if(!isINC&&!isIMS&&!isSCTASK){unmatched++;return}
+        if(state.logs.find(l=>l.teamId===teamId&&l.agent===agent&&l.ticket===ticketNum)){dupes++;return}
+        if(isINC){
+          toInsert.push({team_id:teamId,agent,ticket:ticketNum,description:"Incidents",date:today});
+          return;
+        }
+        if(isIMS){
+          toInsert.push({team_id:teamId,agent,ticket:ticketNum,description:"Interactions",date:today});
+          return;
+        }
+        // SCTASK — match against agent descs
+        if(!rawDesc){unmatched++;return}
+        const matched=agentDescs.find(d=>d.toLowerCase()===rawDesc.toLowerCase())
+          ||agentDescs.find(d=>d.toLowerCase().includes(rawDesc.toLowerCase()))
+          ||agentDescs.find(d=>rawDesc.toLowerCase().includes(d.toLowerCase()));
+        if(!matched){unmatched++;return}
+        toInsert.push({team_id:teamId,agent,ticket:ticketNum,description:matched,date:today});
+      });
+      if(toInsert.length>0){
+        await sb("logs","POST",toInsert);
+        await loadAll();renderAgentScreen(teamId,agent);
+      }
+      let msg=`${toInsert.length} ticket${toInsert.length!==1?'s':''} added`;
+      if(dupes)msg+=`, ${dupes} duplicate${dupes!==1?'s':''} skipped`;
+      if(unmatched)msg+=`, ${unmatched} unmatched skipped`;
+      showToast(msg);
+    }catch(err){showToast("Could not read file")}
+  };
+  reader.readAsBinaryString(file);
+  e.target.value="";
+}
+
+// ---- INIT ----
+(async()=>{
+  const ok=await loadAll();
+  document.getElementById("loadingOverlay").style.display="none";
+  if(ok){
+    await seedYardiTeam();
+    populateTeamSelect();
+    showScreen("loginScreen");
+  } else {
+    document.getElementById("loadingOverlay").querySelector(".loading-text").textContent="Could not connect. Please check your internet connection.";
+  }
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<div class="modal-overlay" id="bulkDescModal" style="display:none" onclick="if(event.target===this)closeBulkDescModal()">
+  <div class="modal" style="max-width:540px;width:95%">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Bulk import ticket types</div>
+        <div class="modal-sub">Paste one ticket type per line — auto-routed to Analyst or Specialist pool</div>
+      </div>
+      <button class="btn-close" onclick="closeBulkDescModal()">✕</button>
+    </div>
+    <input type="hidden" id="bulkDescTeamId">
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;overflow:visible">
+      <textarea id="bulkDescTextarea" placeholder="Access Provisioning - Yardi-Greystar 7s&#10;Update Unit Status&#10;Property Website/ILS Content Updates&#10;..." oninput="previewBulkDescs()" style="width:100%;height:160px;padding:10px 12px;border:0.5px solid #ddd;border-radius:10px;font-size:13px;font-family:system-ui,sans-serif;resize:vertical;outline:none;line-height:1.6;color:#1a1a1a;background:#fff"></textarea>
+      <div style="font-size:11px;color:#999">Each line becomes one ticket type. Duplicates are skipped automatically.</div>
+      <div id="bulkDescPreview" style="max-height:240px;overflow-y:auto"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:1rem;padding-top:1rem;border-top:0.5px solid #e2e4ea">
+      <button onclick="closeBulkDescModal()" style="flex:1;padding:9px;border:0.5px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;color:#666">Cancel</button>
+      <button id="bulkDescConfirmBtn" onclick="confirmBulkDescs()" disabled style="flex:2;padding:9px;background:#6c63ff;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .15s" onmouseover="if(!this.disabled)this.style.background='#5a52e0'" onmouseout="this.style.background='#6c63ff'">Add types →</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
